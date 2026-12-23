@@ -1,0 +1,17 @@
+{
+  "name": "iam-node-express-example",
+  "version": "1.0.0",
+  "private": true,
+  "description": "接入 Origir IAM 的 Node.js / Express 示例子站（授权码 + PKCE）",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
