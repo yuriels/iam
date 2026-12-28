@@ -67,6 +67,10 @@ final class Audit
             'oauth.client_credentials' => '签发应用令牌',
             'grant.revoke' => '撤销授权',
             'session.revoke' => '下线会话',
+            'social.bind' => '绑定社交账号',
+            'social.unbind' => '解绑社交账号',
+            'social.login_failed' => '第三方登录失败',
+            'account.email_update' => '更换绑定邮箱',
             'settings.update' => '更新系统设置',
         ];
         return $labels[$action] ?? $action;
@@ -75,7 +79,7 @@ final class Audit
     public static function tone(string $action): string
     {
         if (str_contains($action, 'failed') || str_contains($action, 'delete') || str_contains($action, 'revoke') || str_contains($action, 'deny')
-            || str_contains($action, 'blocked') || str_contains($action, 'locked') || str_contains($action, 'suspicious')) {
+            || str_contains($action, 'blocked') || str_contains($action, 'locked') || str_contains($action, 'suspicious') || str_contains($action, 'unbind')) {
             return 'danger';
         }
         if (str_contains($action, 'unlocked') || str_contains($action, 'unblocked')) {

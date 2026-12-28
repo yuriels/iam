@@ -18,6 +18,7 @@ use Iam\Controllers\OAuthController;
 use Iam\Controllers\RoleController;
 use Iam\Controllers\SecurityController;
 use Iam\Controllers\SettingsController;
+use Iam\Controllers\SocialController;
 use Iam\Controllers\SystemsController;
 use Throwable;
 
@@ -132,6 +133,20 @@ final class Application
         }
         if ($path === '/logout' && $method === 'POST') {
             (new AuthController())->logout();
+            return;
+        }
+
+        // ---------- 第三方账号登录 / 绑定 ----------
+        if (preg_match('~^/auth/social/([a-z0-9]+)$~', $path, $m) && $method === 'GET') {
+            (new SocialController())->start($m[1]);
+            return;
+        }
+        if (preg_match('~^/auth/social/([a-z0-9]+)/callback$~', $path, $m) && $method === 'GET') {
+            (new SocialController())->callback($m[1]);
+            return;
+        }
+        if (preg_match('~^/account/social/([a-z0-9]+)$~', $path, $m) && $method === 'GET') {
+            (new SocialController())->bind($m[1]);
             return;
         }
 

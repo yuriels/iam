@@ -7,7 +7,7 @@ use PDO;
 
 final class Schema
 {
-    public const VERSION = 2;
+    public const VERSION = 3;
 
     public const PERMISSIONS = [
         ['dashboard.view', '查看概览', '控制台', '查看管理台首页的统计与动态'],
@@ -212,6 +212,20 @@ final class Schema
                 created_by TEXT NOT NULL DEFAULT '',
                 created_at INTEGER NOT NULL
             )",
+            "CREATE TABLE IF NOT EXISTS social_accounts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                provider TEXT NOT NULL,
+                provider_user_id TEXT NOT NULL,
+                union_id TEXT NOT NULL DEFAULT '',
+                email TEXT NOT NULL DEFAULT '',
+                nickname TEXT NOT NULL DEFAULT '',
+                avatar_url TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                UNIQUE (provider, provider_user_id),
+                UNIQUE (user_id, provider)
+            )",
         ];
 
         foreach ($statements as $sql) {
@@ -239,6 +253,8 @@ final class Schema
             "CREATE INDEX IF NOT EXISTS idx_login_records_identifier ON login_records (identifier, created_at)",
             "CREATE INDEX IF NOT EXISTS idx_login_records_ip ON login_records (ip, status, created_at)",
             "CREATE INDEX IF NOT EXISTS idx_login_records_status ON login_records (status, created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_social_accounts_user ON social_accounts (user_id)",
+            "CREATE INDEX IF NOT EXISTS idx_social_accounts_provider ON social_accounts (provider, provider_user_id)",
         ];
         foreach ($indexes as $sql) {
             $pdo->exec($sql);

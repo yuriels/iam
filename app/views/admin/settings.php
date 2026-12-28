@@ -7,6 +7,10 @@ $defaultRoleId = (int) $val('default_role_id', (string) \Iam\Rbac::defaultRoleId
 $themeColor = \Iam\Theme::normalize($val('theme_color', \Iam\Theme::DEFAULT_COLOR));
 $themePresets = \Iam\Theme::PRESETS;
 $surfaceStyle = in_array($val('surface_style', 'glass'), ['classic', 'glass'], true) ? $val('surface_style', 'glass') : 'glass';
+$socialCatalog = is_array($socialCatalog ?? null) ? $socialCatalog : \Iam\SocialAuthService::catalog();
+$socialCallbackDomain = (string) ($socialCallbackDomain ?? \Iam\SocialAuthService::callbackDomain());
+$hasSecret = static fn (string $key): bool => trim((string) ($values[$key] ?? setting($key, ''))) !== '';
+$secretPlaceholder = static fn (string $key, string $label = '填写密钥'): string => $hasSecret($key) ? '已保存，留空保持不变' : $label;
 ?>
 <form method="post" action="<?= e(route_url('/app/settings')) ?>" class="settings-layout" novalidate>
     <?= \Iam\Csrf::field() ?>
@@ -16,6 +20,7 @@ $surfaceStyle = in_array($val('surface_style', 'glass'), ['classic', 'glass'], t
             <a href="#site"><?= icon('globe') ?>站点信息</a>
             <a href="#appearance"><?= icon('aperture') ?>外观主题</a>
             <a href="#registration"><?= icon('users') ?>注册策略</a>
+            <a href="#social"><?= icon('link') ?>账号绑定</a>
             <a href="#security"><?= icon('shield') ?>会话与安全</a>
             <a href="#oauth"><?= icon('key') ?>令牌与 OAuth</a>
         </nav>
@@ -183,6 +188,219 @@ $surfaceStyle = in_array($val('surface_style', 'glass'), ['classic', 'glass'], t
                 </span>
                 <span class="field-help">自助注册的用户会自动获得该角色；建议保持低权限角色，例如“普通成员”。</span>
             </label>
+        </section>
+
+        <section class="panel form-stack" id="social">
+            <header class="panel-head">
+                <span class="panel-icon"><?= icon('link') ?></span>
+                <div>
+                    <h2>账号绑定与第三方登录</h2>
+                    <p>启用后，用户可在账户中心绑定对应账号，并在登录页使用第三方账号登录。第三方账号必须先登录本站并在账户中心完成绑定，不会自动创建或合并账号。</p>
+                </div>
+            </header>
+            <div class="callout"><?= icon('info') ?><span>邮箱绑定内置于账户中心，无需在此配置；更换邮箱需要验证当前登录密码。第三方登录使用授权码模式，回调地址必须与下方显示的一致，Client Secret 保存后不会回显，留空表示保持原值。请确保站点地址使用 HTTPS 且可被第三方服务访问。</span></div>
+
+            <div class="social-provider-config">
+                <div class="social-provider-head">
+                    <span class="social-provider-mark" style="--provider-color: <?= e((string) $socialCatalog['github']['color']) ?>"><?= icon('github') ?></span>
+                    <div class="social-provider-title">
+                        <h3>GitHub</h3>
+                        <p><?= e((string) $socialCatalog['github']['hint']) ?></p>
+                    </div>
+                    <label class="social-enable">
+                        <span>启用</span>
+                        <span class="switch"><input type="checkbox" name="github_enabled" value="1"<?= $on('github_enabled') ? ' checked' : '' ?>><span class="switch-ui"></span></span>
+                    </label>
+                </div>
+                <div class="field-row">
+                    <label class="field">
+                        <span class="field-label">Client ID</span>
+                        <span class="input-wrap">
+                            <?= icon('key') ?>
+                            <input type="text" name="github_client_id" value="<?= e($val('github_client_id')) ?>" maxlength="200" autocomplete="off" spellcheck="false" placeholder="GitHub OAuth App 的 Client ID">
+                        </span>
+                    </label>
+                    <label class="field">
+                        <span class="field-label">Client Secret</span>
+                        <span class="input-wrap">
+                            <?= icon('lock') ?>
+                            <input type="password" name="github_client_secret" value="" maxlength="500" autocomplete="new-password" placeholder="<?= e($secretPlaceholder('github_client_secret', '输入 Client Secret')) ?>">
+                        </span>
+                    </label>
+                </div>
+                <div class="copy-row copy-row-multiline">
+                    <code><?= e((string) $socialCatalog['github']['callback_url']) ?></code>
+                    <button type="button" class="btn btn-ghost btn-sm" data-copy-text="<?= e((string) $socialCatalog['github']['callback_url']) ?>" data-copy-label="已复制 GitHub 回调地址"><?= icon('copy') ?>复制回调地址</button>
+                </div>
+            </div>
+
+            <div class="social-provider-config">
+                <div class="social-provider-head">
+                    <span class="social-provider-mark" style="--provider-color: <?= e((string) $socialCatalog['qq']['color']) ?>"><?= icon('qq') ?></span>
+                    <div class="social-provider-title">
+                        <h3>QQ</h3>
+                        <p><?= e((string) $socialCatalog['qq']['hint']) ?></p>
+                    </div>
+                    <label class="social-enable">
+                        <span>启用</span>
+                        <span class="switch"><input type="checkbox" name="qq_enabled" value="1"<?= $on('qq_enabled') ? ' checked' : '' ?>><span class="switch-ui"></span></span>
+                    </label>
+                </div>
+                <div class="field-row">
+                    <label class="field">
+                        <span class="field-label">App ID</span>
+                        <span class="input-wrap">
+                            <?= icon('key') ?>
+                            <input type="text" name="qq_app_id" value="<?= e($val('qq_app_id')) ?>" maxlength="200" autocomplete="off" spellcheck="false" placeholder="QQ 互联应用的 App ID">
+                        </span>
+                    </label>
+                    <label class="field">
+                        <span class="field-label">App Key <em>Client Secret</em></span>
+                        <span class="input-wrap">
+                            <?= icon('lock') ?>
+                            <input type="password" name="qq_app_key" value="" maxlength="500" autocomplete="new-password" placeholder="<?= e($secretPlaceholder('qq_app_key', '输入 App Key')) ?>">
+                        </span>
+                    </label>
+                </div>
+                <div class="copy-row copy-row-multiline">
+                    <code><?= e((string) $socialCatalog['qq']['callback_url']) ?></code>
+                    <button type="button" class="btn btn-ghost btn-sm" data-copy-text="<?= e((string) $socialCatalog['qq']['callback_url']) ?>" data-copy-label="已复制 QQ 回调地址"><?= icon('copy') ?>复制回调地址</button>
+                </div>
+            </div>
+
+            <div class="social-provider-config">
+                <div class="social-provider-head">
+                    <span class="social-provider-mark" style="--provider-color: <?= e((string) $socialCatalog['wechat']['color']) ?>"><?= icon('wechat') ?></span>
+                    <div class="social-provider-title">
+                        <h3>微信</h3>
+                        <p><?= e((string) $socialCatalog['wechat']['hint']) ?></p>
+                    </div>
+                    <label class="social-enable">
+                        <span>启用</span>
+                        <span class="switch"><input type="checkbox" name="wechat_enabled" value="1"<?= $on('wechat_enabled') ? ' checked' : '' ?>><span class="switch-ui"></span></span>
+                    </label>
+                </div>
+                <div class="field-row">
+                    <label class="field">
+                        <span class="field-label">App ID</span>
+                        <span class="input-wrap">
+                            <?= icon('key') ?>
+                            <input type="text" name="wechat_app_id" value="<?= e($val('wechat_app_id')) ?>" maxlength="200" autocomplete="off" spellcheck="false" placeholder="微信开放平台网站应用的 App ID">
+                        </span>
+                    </label>
+                    <label class="field">
+                        <span class="field-label">App Secret</span>
+                        <span class="input-wrap">
+                            <?= icon('lock') ?>
+                            <input type="password" name="wechat_app_secret" value="" maxlength="500" autocomplete="new-password" placeholder="<?= e($secretPlaceholder('wechat_app_secret', '输入 App Secret')) ?>">
+                        </span>
+                    </label>
+                </div>
+                <div class="copy-row copy-row-multiline">
+                    <code><?= e((string) $socialCatalog['wechat']['callback_url']) ?></code>
+                    <button type="button" class="btn btn-ghost btn-sm" data-copy-text="<?= e((string) $socialCatalog['wechat']['callback_url']) ?>" data-copy-label="已复制微信回调地址"><?= icon('copy') ?>复制回调地址</button>
+                </div>
+                <div class="callout"><?= icon('info') ?><span>微信开放平台的“授权回调域”请填写：<code><?= e($socialCallbackDomain) ?></code>（仅域名，不含协议、端口与路径）。</span></div>
+            </div>
+
+            <div class="social-provider-config">
+                <div class="social-provider-head">
+                    <span class="social-provider-mark" style="--provider-color: <?= e((string) $socialCatalog['oidc']['color']) ?>"><?= icon('globe') ?></span>
+                    <div class="social-provider-title">
+                        <h3>通用 OIDC / OAuth 2.0</h3>
+                        <p><?= e((string) $socialCatalog['oidc']['hint']) ?></p>
+                    </div>
+                    <label class="social-enable">
+                        <span>启用</span>
+                        <span class="switch"><input type="checkbox" name="oidc_enabled" value="1"<?= $on('oidc_enabled') ? ' checked' : '' ?>><span class="switch-ui"></span></span>
+                    </label>
+                </div>
+                <div class="field-row">
+                    <label class="field">
+                        <span class="field-label">显示名称 <em>显示在登录页与账户中心</em></span>
+                        <span class="input-wrap">
+                            <?= icon('fingerprint') ?>
+                            <input type="text" name="oidc_name" value="<?= e($val('oidc_name', '统一身份登录')) ?>" maxlength="40" autocomplete="off" placeholder="例如：公司 SSO">
+                        </span>
+                    </label>
+                    <label class="field">
+                        <span class="field-label">Scope</span>
+                        <span class="input-wrap">
+                            <?= icon('shield') ?>
+                            <input type="text" name="oidc_scopes" value="<?= e($val('oidc_scopes', 'openid profile email')) ?>" maxlength="300" autocomplete="off" spellcheck="false" placeholder="openid profile email">
+                        </span>
+                    </label>
+                </div>
+                <div class="field-row">
+                    <label class="field">
+                        <span class="field-label">Client ID</span>
+                        <span class="input-wrap">
+                            <?= icon('key') ?>
+                            <input type="text" name="oidc_client_id" value="<?= e($val('oidc_client_id')) ?>" maxlength="200" autocomplete="off" spellcheck="false" placeholder="服务商分配的 Client ID">
+                        </span>
+                    </label>
+                    <label class="field">
+                        <span class="field-label">Client Secret</span>
+                        <span class="input-wrap">
+                            <?= icon('lock') ?>
+                            <input type="password" name="oidc_client_secret" value="" maxlength="500" autocomplete="new-password" placeholder="<?= e($secretPlaceholder('oidc_client_secret', '输入 Client Secret')) ?>">
+                        </span>
+                    </label>
+                </div>
+                <label class="field">
+                    <span class="field-label">授权地址 <em>Authorization Endpoint</em></span>
+                    <span class="input-wrap">
+                        <?= icon('link') ?>
+                        <input type="url" name="oidc_authorize_url" value="<?= e($val('oidc_authorize_url')) ?>" maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://id.example.com/oauth/authorize">
+                    </span>
+                </label>
+                <div class="field-row">
+                    <label class="field">
+                        <span class="field-label">令牌地址 <em>Token Endpoint</em></span>
+                        <span class="input-wrap">
+                            <?= icon('link') ?>
+                            <input type="url" name="oidc_token_url" value="<?= e($val('oidc_token_url')) ?>" maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://id.example.com/oauth/token">
+                        </span>
+                    </label>
+                    <label class="field">
+                        <span class="field-label">用户信息地址 <em>UserInfo Endpoint</em></span>
+                        <span class="input-wrap">
+                            <?= icon('link') ?>
+                            <input type="url" name="oidc_userinfo_url" value="<?= e($val('oidc_userinfo_url')) ?>" maxlength="500" autocomplete="off" spellcheck="false" placeholder="https://id.example.com/oauth/userinfo">
+                        </span>
+                    </label>
+                </div>
+                <div class="field-row social-field-grid">
+                    <label class="field">
+                        <span class="field-label">用户标识字段 <em>必填，默认 sub</em></span>
+                        <span class="input-wrap">
+                            <input type="text" name="oidc_id_field" value="<?= e($val('oidc_id_field', 'sub')) ?>" maxlength="80" autocomplete="off" spellcheck="false" placeholder="sub">
+                        </span>
+                    </label>
+                    <label class="field">
+                        <span class="field-label">邮箱字段</span>
+                        <span class="input-wrap">
+                            <input type="text" name="oidc_email_field" value="<?= e($val('oidc_email_field', 'email')) ?>" maxlength="80" autocomplete="off" spellcheck="false" placeholder="email">
+                        </span>
+                    </label>
+                    <label class="field">
+                        <span class="field-label">昵称字段</span>
+                        <span class="input-wrap">
+                            <input type="text" name="oidc_name_field" value="<?= e($val('oidc_name_field', 'name')) ?>" maxlength="80" autocomplete="off" spellcheck="false" placeholder="name">
+                        </span>
+                    </label>
+                    <label class="field">
+                        <span class="field-label">头像字段</span>
+                        <span class="input-wrap">
+                            <input type="text" name="oidc_avatar_field" value="<?= e($val('oidc_avatar_field', 'picture')) ?>" maxlength="80" autocomplete="off" spellcheck="false" placeholder="picture">
+                        </span>
+                    </label>
+                </div>
+                <div class="copy-row copy-row-multiline">
+                    <code><?= e((string) $socialCatalog['oidc']['callback_url']) ?></code>
+                    <button type="button" class="btn btn-ghost btn-sm" data-copy-text="<?= e((string) $socialCatalog['oidc']['callback_url']) ?>" data-copy-label="已复制 OIDC 回调地址"><?= icon('copy') ?>复制回调地址</button>
+                </div>
+            </div>
         </section>
 
         <section class="panel form-stack" id="security">

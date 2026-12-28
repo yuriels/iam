@@ -10,6 +10,7 @@ use Iam\Csrf;
 use Iam\Database;
 use Iam\OAuthService;
 use Iam\SecurityService;
+use Iam\SocialAuthService;
 use Iam\UploadException;
 
 final class AccountController
@@ -57,12 +58,24 @@ final class AccountController
             ),
         ];
 
+        $socialBindings = SocialAuthService::bindingsForUser($uid);
+        $socialCatalog = SocialAuthService::catalog();
+        $socialProviders = [];
+        foreach ($socialCatalog as $key => $meta) {
+            if (!empty($meta['enabled']) || isset($socialBindings[$key])) {
+                $socialProviders[$key] = $meta;
+            }
+        }
+
         render('account/index', [
             'pageTitle' => '账户中心 · ' . setting('site_name', 'Origir IAM'),
             'activeNav' => 'account',
             'topbarTitle' => '账户中心',
-            'topbarSubtitle' => '管理个人资料、登录密码、登录会话与已授权的接入应用',
+            'topbarSubtitle' => '管理个人资料、账号绑定、登录密码、登录会话与已授权的接入应用',
             'user' => $user,
+            'socialBindings' => $socialBindings,
+            'socialCatalog' => $socialCatalog,
+            'socialProviders' => $socialProviders,
             'sessions' => $sessions,
             'currentHash' => $currentHash,
             'grants' => $grants,
@@ -90,6 +103,12 @@ final class AccountController
         switch ($action) {
             case 'profile':
                 $this->updateProfile($user);
+                break;
+            case 'email':
+                $this->updateEmail($user);
+                break;
+            case 'unbind_social':
+                $this->unbindSocial($user, (string) ($_POST['provider'] ?? ''));
                 break;
             case 'password':
                 $this->updatePassword($user);
@@ -132,7 +151,6 @@ final class AccountController
     {
         $uid = (int) $user['id'];
         $username = trim((string) ($_POST['username'] ?? ''));
-        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
         $displayName = trim((string) ($_POST['display_name'] ?? ''));
         $phone = trim((string) ($_POST['phone'] ?? ''));
         $bio = trim((string) ($_POST['bio'] ?? ''));
@@ -142,11 +160,6 @@ final class AccountController
             $errors[] = '用户名需为 3–20 位字母、数字或下划线。';
         } elseif (Database::value('SELECT id FROM users WHERE LOWER(username) = ? AND id != ?', [strtolower($username), $uid]) !== null) {
             $errors[] = '该用户名已被使用。';
-        }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
-            $errors[] = '请输入有效的邮箱地址。';
-        } elseif (Database::value('SELECT id FROM users WHERE LOWER(email) = ? AND id != ?', [$email, $uid]) !== null) {
-            $errors[] = '该邮箱已被其他账号使用。';
         }
         if (mb_strlen($displayName, 'UTF-8') > 40) {
             $errors[] = '昵称不能超过 40 个字符。';
@@ -162,13 +175,63 @@ final class AccountController
             redirect(route_url('/account') . '#profile');
         }
         Database::run(
-            'UPDATE users SET username = ?, email = ?, display_name = ?, phone = ?, bio = ?, updated_at = ? WHERE id = ?',
-            [$username, $email, $displayName, $phone, $bio, date('Y-m-d H:i:s'), $uid]
+            'UPDATE users SET username = ?, display_name = ?, phone = ?, bio = ?, updated_at = ? WHERE id = ?',
+            [$username, $displayName, $phone, $bio, date('Y-m-d H:i:s'), $uid]
         );
         Auth::refresh();
         Audit::log('user.update', '更新了个人资料', $user, 'user', $uid);
         flash('success', '个人资料已保存。');
         redirect(route_url('/account') . '#profile');
+    }
+
+    private function updateEmail(array $user): void
+    {
+        $uid = (int) $user['id'];
+        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+        $current = (string) ($_POST['current_password'] ?? '');
+
+        if ($current === '' || !password_verify($current, (string) $user['password_hash'])) {
+            flash('error', '当前密码不正确，无法更换绑定邮箱。');
+            redirect(route_url('/account') . '#bindings');
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
+            flash('error', '请输入有效的邮箱地址。');
+            redirect(route_url('/account') . '#bindings');
+        }
+        if (strtolower((string) $user['email']) === $email) {
+            flash('info', '新邮箱与当前绑定邮箱相同。');
+            redirect(route_url('/account') . '#bindings');
+        }
+        if (Database::value('SELECT id FROM users WHERE LOWER(email) = ? AND id != ?', [$email, $uid]) !== null) {
+            flash('error', '该邮箱已被其他账号绑定。');
+            redirect(route_url('/account') . '#bindings');
+        }
+
+        Database::run(
+            'UPDATE users SET email = ?, email_verified = 0, updated_at = ? WHERE id = ?',
+            [$email, date('Y-m-d H:i:s'), $uid]
+        );
+        Auth::refresh();
+        Audit::log('account.email_update', '更换了绑定邮箱', $user, 'user', $uid);
+        flash('success', '绑定邮箱已更新，下次登录可以使用新邮箱或用户名。');
+        redirect(route_url('/account') . '#bindings');
+    }
+
+    private function unbindSocial(array $user, string $provider): void
+    {
+        $uid = (int) $user['id'];
+        if (!SocialAuthService::hasProvider($provider)) {
+            flash('error', '未知的账号绑定类型。');
+            redirect(route_url('/account') . '#bindings');
+        }
+        $label = SocialAuthService::providerLabel($provider);
+        if (!SocialAuthService::unlink($uid, $provider)) {
+            flash('error', '尚未绑定 ' . $label . ' 账号。');
+            redirect(route_url('/account') . '#bindings');
+        }
+        Audit::log('social.unbind', '解绑了 ' . $label . ' 账号', $user, 'user', $uid, ['provider' => $provider]);
+        flash('success', '已解绑 ' . $label . ' 账号。');
+        redirect(route_url('/account') . '#bindings');
     }
 
     private function updatePassword(array $user): void

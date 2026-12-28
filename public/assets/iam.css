@@ -5522,3 +5522,351 @@ html[data-theme="dark"] .surface-mini-glass .surface-mini-pane b {
         padding: 0 12px 1.8rem;
     }
 }
+
+/* ==========================================================================
+   账号绑定与第三方登录
+   ========================================================================== */
+
+.social-divider {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 1.05rem 0 0.8rem;
+    color: var(--ep-muted, var(--ink-3));
+    font-size: 0.74rem;
+    line-height: 1.5;
+}
+
+.social-divider::before,
+.social-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--ep-line, var(--line));
+}
+
+.social-login-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+}
+
+.social-login-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 44px;
+    padding: 0.42rem 0.68rem;
+    border: 1.5px solid var(--ep-line, var(--line));
+    border-radius: 12px;
+    background: var(--ep-field, var(--panel));
+    color: var(--ep-ink, var(--ink));
+    font-size: 0.79rem;
+    font-weight: 650;
+    line-height: 1.35;
+    text-decoration: none;
+    transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.social-login-btn:hover {
+    border-color: var(--provider-color, var(--accent));
+    color: var(--ep-ink, var(--ink));
+    text-decoration: none;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -14px var(--provider-color, var(--accent));
+}
+
+.social-login-btn:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--focus);
+}
+
+.social-provider-mark,
+.binding-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    background: var(--provider-color, var(--accent));
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.social-login-btn .social-provider-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+}
+
+.social-provider-mark .icon,
+.binding-mark .icon {
+    width: 1.05rem;
+    height: 1.05rem;
+    stroke-width: 1.9;
+}
+
+.binding-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.binding-item {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.85rem 0;
+    border-top: 1px dashed var(--line);
+}
+
+.binding-item:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.binding-item:last-child {
+    padding-bottom: 0;
+}
+
+.binding-mark {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+}
+
+.binding-mark .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.binding-mark-email {
+    background: linear-gradient(135deg, var(--accent), var(--accent-bright, var(--accent)));
+}
+
+.binding-copy {
+    flex: 1;
+    min-width: 180px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.16rem;
+}
+
+.binding-copy strong {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.38rem;
+    font-size: 0.87rem;
+}
+
+.binding-status {
+    padding: 0.1rem 0.42rem;
+    border-radius: 999px;
+    background: var(--panel-strong);
+    color: var(--ink-3);
+    font-size: 0.64rem;
+    font-weight: 650;
+    line-height: 1.5;
+    white-space: nowrap;
+}
+
+.binding-status.is-on {
+    background: var(--ok-soft);
+    color: var(--ok);
+}
+
+.binding-detail {
+    color: var(--ink-2);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.binding-note {
+    color: var(--ink-3);
+    font-size: 0.71rem;
+    line-height: 1.55;
+}
+
+.binding-actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+}
+
+.binding-actions form {
+    margin: 0;
+}
+
+.binding-disabled {
+    color: var(--ink-3);
+    font-size: 0.72rem;
+    white-space: nowrap;
+}
+
+.binding-email-edit {
+    flex: none;
+    margin-left: auto;
+}
+
+.binding-email-edit > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.binding-email-edit > summary::-webkit-details-marker {
+    display: none;
+}
+
+.binding-email-edit[open] {
+    flex-basis: 100%;
+    margin-left: 0;
+}
+
+.binding-email-edit[open] > summary {
+    width: max-content;
+    margin-left: auto;
+}
+
+.binding-email-form {
+    margin-top: 0.8rem;
+    padding: 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel-soft);
+}
+
+.input-wrap-static {
+    background: var(--panel-soft);
+}
+
+.input-static {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 0.9rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.input-action-text {
+    flex: none;
+    color: var(--accent-ink);
+    font-size: 0.74rem;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.input-action-text:hover {
+    text-decoration: underline;
+}
+
+.social-provider-config {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel-soft);
+}
+
+.social-provider-head {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+}
+
+.social-provider-head .social-provider-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+}
+
+.social-provider-head .social-provider-mark .icon {
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+.social-provider-title {
+    flex: 1;
+    min-width: 180px;
+}
+
+.social-provider-title h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.social-provider-title p {
+    margin-top: 0.16rem;
+    color: var(--ink-3);
+    font-size: 0.75rem;
+    line-height: 1.6;
+}
+
+.social-enable {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    gap: 0.5rem;
+    color: var(--ink-2);
+    font-size: 0.78rem;
+    font-weight: 650;
+    cursor: pointer;
+    user-select: none;
+}
+
+.social-provider-config .field-row {
+    margin: 0;
+}
+
+.social-provider-config .copy-row,
+.social-provider-config .callout {
+    margin-top: 0;
+}
+
+.social-provider-config .callout {
+    font-size: 0.74rem;
+}
+
+.social-field-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+    .social-field-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .social-login-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .social-field-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .binding-actions,
+    .binding-email-edit {
+        margin-left: 0;
+    }
+
+    .binding-email-edit[open] > summary {
+        margin-left: 0;
+    }
+
+    .social-provider-config {
+        padding: 0.85rem;
+    }
+}

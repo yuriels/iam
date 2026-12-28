@@ -6,6 +6,9 @@ $scopeLabels = \Iam\OAuthService::SCOPE_LABELS;
 $loginRecords = $loginRecords ?? [];
 $accountSecurity = $accountSecurity ?? ['suspicious_7d' => 0, 'failed_24h' => 0, 'last_suspicious' => null];
 $passwordRequireMixed = $passwordRequireMixed ?? true;
+$socialBindings = is_array($socialBindings ?? null) ? $socialBindings : [];
+$socialProviders = is_array($socialProviders ?? null) ? $socialProviders : [];
+$socialCatalog = is_array($socialCatalog ?? null) ? $socialCatalog : \Iam\SocialAuthService::catalog();
 ?>
 <div class="account-layout">
     <div class="account-main">
@@ -61,13 +64,15 @@ $passwordRequireMixed = $passwordRequireMixed ?? true;
                     </label>
                 </div>
                 <div class="field-row">
-                    <label class="field">
-                        <span class="field-label">邮箱地址</span>
-                        <span class="input-wrap">
+                    <div class="field">
+                        <span class="field-label">绑定邮箱 <em>用于登录与账号通知</em></span>
+                        <span class="input-wrap input-wrap-static">
                             <?= icon('mail') ?>
-                            <input type="email" name="email" value="<?= e($user['email']) ?>" required maxlength="190" autocomplete="email" spellcheck="false">
+                            <span class="input-static" title="<?= e($user['email']) ?>"><?= e($user['email']) ?></span>
+                            <a class="input-action-text" href="#bindings">更换邮箱</a>
                         </span>
-                    </label>
+                        <span class="field-help">邮箱属于账号绑定信息，请前往 <a href="#bindings">账号绑定</a> 验证当前登录密码后更换。</span>
+                    </div>
                     <label class="field">
                         <span class="field-label">手机号 <em>选填，用于 phone scope</em></span>
                         <span class="input-wrap">
@@ -86,6 +91,96 @@ $passwordRequireMixed = $passwordRequireMixed ?? true;
                     <button type="submit" class="btn btn-primary"><?= icon('check') ?>保存个人资料</button>
                 </div>
             </form>
+        </section>
+
+        <section class="panel" id="bindings">
+            <header class="panel-head">
+                <span class="panel-icon"><?= icon('link') ?></span>
+                <div>
+                    <h2>账号绑定</h2>
+                    <p>绑定邮箱与第三方账号后，可以使用对应方式快速登录身份中心；第三方账号仅保存公开昵称与唯一标识。</p>
+                </div>
+            </header>
+
+            <ul class="binding-list">
+                <li class="binding-item is-bound">
+                    <span class="binding-mark binding-mark-email"><?= icon('mail') ?></span>
+                    <div class="binding-copy">
+                        <strong>邮箱 <span class="binding-status is-on">已绑定</span></strong>
+                        <span class="binding-detail"><?= e($user['email']) ?></span>
+                        <span class="binding-note">用于账号登录与账户通知；更换邮箱需要验证当前登录密码。</span>
+                    </div>
+                    <details class="binding-email-edit">
+                        <summary class="btn btn-ghost btn-sm"><?= icon('refresh') ?>更换邮箱</summary>
+                        <form method="post" action="<?= e($accountUrl) ?>" class="binding-email-form form-stack" novalidate>
+                            <?= \Iam\Csrf::field() ?>
+                            <input type="hidden" name="action" value="email">
+                            <label class="field">
+                                <span class="field-label">新邮箱地址</span>
+                                <span class="input-wrap">
+                                    <?= icon('mail') ?>
+                                    <input type="email" name="email" required maxlength="190" autocomplete="email" placeholder="you@example.com" spellcheck="false">
+                                </span>
+                            </label>
+                            <label class="field">
+                                <span class="field-label">当前登录密码 <em>验证身份</em></span>
+                                <span class="input-wrap">
+                                    <?= icon('key') ?>
+                                    <input type="password" name="current_password" required autocomplete="current-password" placeholder="输入当前密码" data-password-input>
+                                    <button type="button" class="input-action" data-toggle-password aria-label="显示密码" title="显示或隐藏密码"><?= icon('eye') ?></button>
+                                </span>
+                            </label>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary btn-sm"><?= icon('check') ?>确认更换邮箱</button>
+                            </div>
+                        </form>
+                    </details>
+                </li>
+
+                <?php foreach ($socialProviders as $providerKey => $providerMeta): ?>
+                    <?php
+                    $binding = $socialBindings[$providerKey] ?? null;
+                    $providerEnabled = !empty($providerMeta['enabled']);
+                    $providerLabel = (string) $providerMeta['label'];
+                    $bindingNickname = $binding !== null ? trim((string) $binding['nickname']) : '';
+                    $bindingEmail = $binding !== null ? trim((string) $binding['email']) : '';
+                    ?>
+                    <li class="binding-item<?= $binding !== null ? ' is-bound' : '' ?>">
+                        <span class="binding-mark" style="--provider-color: <?= e((string) $providerMeta['color']) ?>"><?= icon((string) $providerMeta['icon']) ?></span>
+                        <div class="binding-copy">
+                            <strong><?= e($providerLabel) ?>
+                                <span class="binding-status <?= $binding !== null ? 'is-on' : '' ?>"><?= $binding !== null ? '已绑定' : '未绑定' ?></span>
+                                <?php if (!$providerEnabled): ?><span class="binding-status">已停用</span><?php endif; ?>
+                            </strong>
+                            <?php if ($binding !== null): ?>
+                                <span class="binding-detail"><?= e($bindingNickname !== '' ? $bindingNickname : $providerLabel . ' 账号') ?><?= $bindingEmail !== '' ? ' · ' . e($bindingEmail) : '' ?></span>
+                                <span class="binding-note">绑定于 <?= e(format_datetime((string) $binding['created_at'])) ?><?= $providerEnabled ? ' · 可用于登录身份中心' : ' · 管理员已停用该登录方式，仍可解绑' ?></span>
+                            <?php else: ?>
+                                <span class="binding-detail">尚未绑定 <?= e($providerLabel) ?> 账号</span>
+                                <span class="binding-note"><?= $providerEnabled ? '绑定后可使用 ' . e($providerLabel) . ' 一键登录身份中心。' : '管理员尚未启用此绑定方式。' ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <div class="binding-actions">
+                            <?php if ($binding !== null): ?>
+                                <form method="post" action="<?= e($accountUrl) ?>">
+                                    <?= \Iam\Csrf::field() ?>
+                                    <input type="hidden" name="action" value="unbind_social">
+                                    <input type="hidden" name="provider" value="<?= e($providerKey) ?>">
+                                    <button type="submit" class="btn btn-ghost btn-sm btn-danger-text" data-confirm-submit="解绑后将无法使用该 <?= e($providerLabel) ?> 账号登录，确定解绑吗？">解绑</button>
+                                </form>
+                            <?php elseif ($providerEnabled): ?>
+                                <a class="btn btn-ghost btn-sm" href="<?= e(route_url('/account/social/' . $providerKey)) ?>"><?= icon('plus') ?>绑定</a>
+                            <?php else: ?>
+                                <span class="binding-disabled">未启用</span>
+                            <?php endif; ?>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+
+            <?php if ($socialProviders === []): ?>
+                <div class="callout"><?= icon('info') ?><span>管理员尚未启用第三方账号绑定。你仍然可以使用邮箱与密码登录，并在上方更换绑定邮箱。</span></div>
+            <?php endif; ?>
         </section>
 
         <section class="panel" id="avatar">
@@ -306,10 +401,11 @@ $passwordRequireMixed = $passwordRequireMixed ?? true;
         <section class="panel panel-compact account-tip">
             <span class="panel-icon"><?= icon('shield') ?></span>
             <h2>账号安全提示</h2>
-            <p>一个强密码应当足够长且不复用。若发现异常登录，请先修改密码（会自动下线其他设备），再到“已授权应用”中撤销可疑应用。</p>
+            <p>一个强密码应当足够长且不复用。若发现异常登录，请先修改密码（会自动下线其他设备），再到“已授权应用”中撤销可疑应用；同时检查“账号绑定”中是否存在不认识的第三方账号。</p>
         </section>
         <section class="panel panel-compact account-links">
             <h2>快捷入口</h2>
+            <a class="text-link" href="#bindings"><?= icon('link') ?>账号绑定</a>
             <a class="text-link" href="<?= e(route_url('/demo')) ?>"><?= icon('fingerprint') ?>打开示例子站</a>
             <a class="text-link" href="<?= e(route_url('/docs')) ?>"><?= icon('book') ?>接入文档</a>
             <?php if (\Iam\Auth::can('dashboard.view')): ?>

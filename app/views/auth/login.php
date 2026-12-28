@@ -1,6 +1,7 @@
 <?php
 $siteName = (string) setting('site_name', 'Origir IAM');
 $registerOpen = !empty($registerOpen);
+$socialProviders = is_array($socialProviders ?? null) ? $socialProviders : [];
 ?>
 <div class="entry-shell">
     <?= partial('auth/partials/showcase') ?>
@@ -51,6 +52,18 @@ $registerOpen = !empty($registerOpen);
                     <?= icon('arrow-right') ?>
                 </button>
             </form>
+
+            <?php if ($socialProviders !== []): ?>
+                <div class="social-divider"><span>或使用第三方账号登录</span></div>
+                <div class="social-login-grid">
+                    <?php foreach ($socialProviders as $providerKey => $providerMeta): ?>
+                        <a class="social-login-btn" href="<?= e(route_url('/auth/social/' . $providerKey)) ?>" style="--provider-color: <?= e((string) $providerMeta['color']) ?>">
+                            <span class="social-provider-mark"><?= icon((string) $providerMeta['icon']) ?></span>
+                            <span>使用 <?= e((string) $providerMeta['label']) ?> 登录</span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
 
             <?php if ($registerOpen): ?>
                 <p class="entry-switch-link">还没有账号？<a href="<?= e(route_url('/register')) ?>">立即注册</a></p>

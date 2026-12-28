@@ -1,4 +1,5 @@
 /dist/
+/iam-*.zip
 /config/config.php
 /config/install.lock
 /config/keys/*.pem

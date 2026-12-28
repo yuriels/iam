@@ -8,6 +8,7 @@ use Iam\Auth;
 use Iam\Csrf;
 use Iam\Database;
 use Iam\Settings;
+use Iam\SocialAuthService;
 use Iam\Theme;
 
 final class SettingsController
@@ -20,9 +21,11 @@ final class SettingsController
             'pageTitle' => '系统设置 · ' . setting('site_name', 'Origir IAM'),
             'activeNav' => 'settings',
             'topbarTitle' => '系统设置',
-            'topbarSubtitle' => '站点信息、注册策略、会话安全与令牌有效期',
+            'topbarSubtitle' => '站点信息、注册策略、会话安全、账号绑定与令牌有效期',
             'roles' => $roles,
             'values' => Settings::all(),
+            'socialCatalog' => SocialAuthService::catalog(),
+            'socialCallbackDomain' => SocialAuthService::callbackDomain(),
             'isHttps' => is_https_request(),
             'basePath' => app_base_path(),
         ], 'layouts/app');
@@ -123,6 +126,101 @@ final class SettingsController
             $errors[] = '无操作自动退出时间需为 0–1440 分钟之间的整数（0 表示关闭）。';
         }
 
+        // 第三方账号配置：密钥输入框留空时保持原有密钥不变，且绝不回显。
+        $secretInput = static function (string $field, string $settingKey): string {
+            $posted = trim((string) ($_POST[$field] ?? ''));
+            return $posted !== '' ? $posted : trim((string) setting($settingKey, ''));
+        };
+        $textInput = static fn (string $field): string => trim((string) ($_POST[$field] ?? ''));
+
+        $githubEnabled = (string) ($_POST['github_enabled'] ?? '') === '1';
+        $githubClientId = $textInput('github_client_id');
+        $githubClientSecret = $secretInput('github_client_secret', 'github_client_secret');
+        if (strlen($githubClientId) > 200 || strlen($githubClientSecret) > 500) {
+            $errors[] = 'GitHub 应用凭据长度超出限制。';
+        }
+        if ($githubEnabled && ($githubClientId === '' || $githubClientSecret === '')) {
+            $errors[] = '启用 GitHub 登录时，需要填写 Client ID 与 Client Secret。';
+        }
+
+        $qqEnabled = (string) ($_POST['qq_enabled'] ?? '') === '1';
+        $qqAppId = $textInput('qq_app_id');
+        $qqAppKey = $secretInput('qq_app_key', 'qq_app_key');
+        if (strlen($qqAppId) > 200 || strlen($qqAppKey) > 500) {
+            $errors[] = 'QQ 应用凭据长度超出限制。';
+        }
+        if ($qqEnabled && ($qqAppId === '' || $qqAppKey === '')) {
+            $errors[] = '启用 QQ 登录时，需要填写 App ID 与 App Key。';
+        }
+
+        $wechatEnabled = (string) ($_POST['wechat_enabled'] ?? '') === '1';
+        $wechatAppId = $textInput('wechat_app_id');
+        $wechatAppSecret = $secretInput('wechat_app_secret', 'wechat_app_secret');
+        if (strlen($wechatAppId) > 200 || strlen($wechatAppSecret) > 500) {
+            $errors[] = '微信应用凭据长度超出限制。';
+        }
+        if ($wechatEnabled && ($wechatAppId === '' || $wechatAppSecret === '')) {
+            $errors[] = '启用微信登录时，需要填写 App ID 与 App Secret。';
+        }
+
+        $oidcEnabled = (string) ($_POST['oidc_enabled'] ?? '') === '1';
+        $oidcName = $textInput('oidc_name');
+        if ($oidcName === '') {
+            $oidcName = trim((string) setting('oidc_name', '统一身份登录')) ?: '统一身份登录';
+        }
+        if (mb_strlen($oidcName, 'UTF-8') > 40) {
+            $errors[] = '通用 OIDC 显示名称不能超过 40 个字符。';
+        }
+        $oidcClientId = $textInput('oidc_client_id');
+        $oidcClientSecret = $secretInput('oidc_client_secret', 'oidc_client_secret');
+        $oidcAuthorizeUrl = $textInput('oidc_authorize_url');
+        $oidcTokenUrl = $textInput('oidc_token_url');
+        $oidcUserinfoUrl = $textInput('oidc_userinfo_url');
+        $oidcScopes = $textInput('oidc_scopes');
+        if ($oidcScopes === '') {
+            $oidcScopes = 'openid profile email';
+        }
+        if (strlen($oidcScopes) > 300) {
+            $errors[] = '通用 OIDC 的 Scope 列表过长。';
+        }
+        $oidcIdField = $textInput('oidc_id_field') ?: 'sub';
+        $oidcEmailField = $textInput('oidc_email_field');
+        $oidcNameField = $textInput('oidc_name_field');
+        $oidcAvatarField = $textInput('oidc_avatar_field');
+        foreach ([
+            '用户标识字段' => $oidcIdField,
+            '邮箱字段' => $oidcEmailField,
+            '昵称字段' => $oidcNameField,
+            '头像字段' => $oidcAvatarField,
+        ] as $fieldLabel => $fieldValue) {
+            if ($fieldValue !== '' && !preg_match('/^[A-Za-z0-9_.-]{1,80}$/', $fieldValue)) {
+                $errors[] = '通用 OIDC 的' . $fieldLabel . '格式不正确（仅支持字母、数字、点、下划线与连字符）。';
+            }
+        }
+        if ($oidcIdField === '') {
+            $oidcIdField = 'sub';
+        }
+        foreach ([
+            '授权地址' => $oidcAuthorizeUrl,
+            '令牌地址' => $oidcTokenUrl,
+            '用户信息地址' => $oidcUserinfoUrl,
+        ] as $urlLabel => $urlValue) {
+            if ($urlValue !== '' && !SocialAuthService::isHttpUrl($urlValue)) {
+                $errors[] = '通用 OIDC 的' . $urlLabel . '必须是完整的 http:// 或 https:// 地址。';
+            }
+            if (strlen($urlValue) > 500) {
+                $errors[] = '通用 OIDC 的' . $urlLabel . '过长。';
+            }
+        }
+        if ($oidcEnabled) {
+            if ($oidcClientId === '' || $oidcClientSecret === '') {
+                $errors[] = '启用通用 OIDC 登录时，需要填写 Client ID 与 Client Secret。';
+            }
+            if ($oidcAuthorizeUrl === '' || $oidcTokenUrl === '' || $oidcUserinfoUrl === '') {
+                $errors[] = '启用通用 OIDC 登录时，需要填写授权地址、令牌地址与用户信息地址。';
+            }
+        }
+
         if ($errors !== []) {
             flash('error', implode(' ', $errors));
             redirect(route_url('/app/settings'));
@@ -150,6 +248,27 @@ final class SettingsController
             'session_idle_minutes' => (string) $sessionIdleMinutes,
             'new_device_alert' => (string) ($_POST['new_device_alert'] ?? '') === '1' ? '1' : '0',
             'password_require_mixed' => (string) ($_POST['password_require_mixed'] ?? '') === '1' ? '1' : '0',
+            'github_enabled' => $githubEnabled ? '1' : '0',
+            'github_client_id' => $githubClientId,
+            'github_client_secret' => $githubClientSecret,
+            'qq_enabled' => $qqEnabled ? '1' : '0',
+            'qq_app_id' => $qqAppId,
+            'qq_app_key' => $qqAppKey,
+            'wechat_enabled' => $wechatEnabled ? '1' : '0',
+            'wechat_app_id' => $wechatAppId,
+            'wechat_app_secret' => $wechatAppSecret,
+            'oidc_enabled' => $oidcEnabled ? '1' : '0',
+            'oidc_name' => $oidcName,
+            'oidc_client_id' => $oidcClientId,
+            'oidc_client_secret' => $oidcClientSecret,
+            'oidc_authorize_url' => $oidcAuthorizeUrl,
+            'oidc_token_url' => $oidcTokenUrl,
+            'oidc_userinfo_url' => $oidcUserinfoUrl,
+            'oidc_scopes' => $oidcScopes,
+            'oidc_id_field' => $oidcIdField,
+            'oidc_email_field' => $oidcEmailField,
+            'oidc_name_field' => $oidcNameField,
+            'oidc_avatar_field' => $oidcAvatarField,
         ];
         Settings::setMany($newValues);
 
@@ -175,6 +294,12 @@ final class SettingsController
             'session_idle_minutes' => $sessionIdleMinutes,
             'new_device_alert' => $newValues['new_device_alert'],
             'password_require_mixed' => $newValues['password_require_mixed'],
+            'social_providers' => array_values(array_filter([
+                $githubEnabled ? 'github' : '',
+                $qqEnabled ? 'qq' : '',
+                $wechatEnabled ? 'wechat' : '',
+                $oidcEnabled ? 'oidc' : '',
+            ])),
         ]);
         flash('success', '系统设置已保存。');
         redirect(route_url('/app/settings'));
