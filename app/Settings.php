@@ -53,6 +53,13 @@ final class Settings
         'oidc_email_field' => 'email',
         'oidc_name_field' => 'name',
         'oidc_avatar_field' => 'picture',
+        'update_github_repo' => 'yuriels/iam',
+        'update_github_branch' => 'main',
+        'update_github_token' => '',
+        'update_github_proxy' => '',
+        'update_last_commit' => '',
+        'update_last_sync_at' => '',
+        'update_last_version' => '',
     ];
 
     public static function all(): array

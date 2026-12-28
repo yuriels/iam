@@ -40,6 +40,7 @@ if (\Iam\Auth::can('security.view')) {
 }
 if (\Iam\Auth::can('settings.manage')) {
     $navItems[] = ['key' => 'settings', 'label' => '系统设置', 'href' => route_url('/app/settings'), 'icon' => 'settings'];
+    $navItems[] = ['key' => 'updates', 'label' => '版本更新', 'href' => route_url('/app/updates'), 'icon' => 'refresh'];
 }
 $navItems[] = ['key' => 'account', 'label' => '账户中心', 'href' => route_url('/account'), 'icon' => 'user'];
 $surfaceStyle = (string) \Iam\Settings::get('surface_style', 'glass');

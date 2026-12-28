@@ -20,6 +20,7 @@ use Iam\Controllers\SecurityController;
 use Iam\Controllers\SettingsController;
 use Iam\Controllers\SocialController;
 use Iam\Controllers\SystemsController;
+use Iam\Controllers\UpdateController;
 use Throwable;
 
 final class Application
@@ -337,6 +338,21 @@ final class Application
         }
         if ($path === '/app/docs' && $method === 'GET') {
             redirect(route_url('/docs'));
+        }
+        if ($path === '/app/updates') {
+            $controller = new UpdateController();
+            if ($method === 'GET') {
+                $controller->index();
+                return;
+            }
+            if ($method === 'POST') {
+                $controller->action();
+                return;
+            }
+        }
+        if ($path === '/app/updates/backup' && $method === 'GET') {
+            (new UpdateController())->backup();
+            return;
         }
 
         if (str_starts_with($path, '/api/')) {

@@ -546,5 +546,98 @@
         });
     }
 
+    // 版本更新页：拖拽 ZIP 更新包到上传区域，选择后回填文件输入框。
+    var updateInputs = document.querySelectorAll('[data-update-input]');
+    if (updateInputs.length) {
+        updateInputs.forEach(function (input) {
+            var zone = input.closest('[data-update-dropzone]');
+            var form = input.form;
+            var title = form ? form.querySelector('[data-update-drop-title]') : null;
+            var hint = form ? form.querySelector('[data-update-drop-file]') : null;
+            var defaultTitle = title ? title.textContent : '';
+            var defaultHint = hint ? hint.textContent : '';
+
+            var resetDropzone = function () {
+                if (zone) {
+                    zone.classList.remove('has-file', 'is-dragover');
+                }
+                if (title) {
+                    title.textContent = defaultTitle;
+                }
+                if (hint) {
+                    hint.textContent = defaultHint;
+                }
+            };
+
+            var showFile = function (file) {
+                if (!file) {
+                    resetDropzone();
+                    return;
+                }
+                if (!/\.zip$/i.test(file.name || '')) {
+                    UI.toast('仅支持 .zip 格式的更新包', 'error');
+                    input.value = '';
+                    resetDropzone();
+                    return;
+                }
+                if (zone) {
+                    zone.classList.add('has-file');
+                }
+                if (title) {
+                    title.textContent = '已选择：' + file.name;
+                }
+                if (hint) {
+                    var sizeMb = file.size / (1024 * 1024);
+                    hint.textContent = (sizeMb >= 0.1 ? sizeMb.toFixed(2) : (file.size / 1024).toFixed(1) + ' KB')
+                        + ' · 点击“开始上传并更新”应用';
+                }
+            };
+
+            input.addEventListener('change', function () {
+                showFile(input.files && input.files[0]);
+            });
+
+            if (zone && !input.disabled) {
+                ['dragenter', 'dragover'].forEach(function (name) {
+                    zone.addEventListener(name, function (event) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        zone.classList.add('is-dragover');
+                    });
+                });
+                ['dragleave', 'dragend'].forEach(function (name) {
+                    zone.addEventListener(name, function (event) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        zone.classList.remove('is-dragover');
+                    });
+                });
+                zone.addEventListener('drop', function (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    zone.classList.remove('is-dragover');
+                    var files = event.dataTransfer && event.dataTransfer.files;
+                    if (!files || !files.length) {
+                        return;
+                    }
+                    var file = files[0];
+                    try {
+                        var transfer = new DataTransfer();
+                        transfer.items.add(file);
+                        input.files = transfer.files;
+                    } catch (err) {
+                        try {
+                            input.files = files;
+                        } catch (err2) {
+                            UI.toast('当前浏览器不支持拖拽上传，请点击选择文件', 'error');
+                            return;
+                        }
+                    }
+                    showFile(file);
+                });
+            }
+        });
+    }
+
     UI.iconMarkup = iconMarkup;
 })();

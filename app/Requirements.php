@@ -85,6 +85,14 @@ final class Requirements
                 'hint' => '非必需。用于 PHP SDK 与子站服务端通信；未启用时部分示例不可用。',
             ],
             [
+                'group' => '推荐能力',
+                'label' => 'ZipArchive 扩展（后台版本更新）',
+                'detail' => class_exists('\ZipArchive') ? '已启用' : '未启用，后台版本更新不可用',
+                'ok' => class_exists('\ZipArchive'),
+                'required' => false,
+                'hint' => '非必需。启用后可在管理台“版本更新”上传 ZIP 更新包或从 GitHub 同步更新。',
+            ],
+            [
                 'group' => '安全',
                 'label' => 'HTTPS',
                 'detail' => $https ? '当前连接已加密' : '当前为 HTTP 连接',

@@ -71,6 +71,8 @@ final class Audit
             'social.unbind' => '解绑社交账号',
             'social.login_failed' => '第三方登录失败',
             'account.email_update' => '更换绑定邮箱',
+            'update.settings' => '更新更新源配置',
+            'update.apply' => '应用版本更新',
             'settings.update' => '更新系统设置',
         ];
         return $labels[$action] ?? $action;
@@ -88,7 +90,7 @@ final class Audit
         if (str_starts_with($action, 'oauth.') || str_starts_with($action, 'auth.') || str_starts_with($action, 'security.')) {
             return 'accent';
         }
-        if (str_contains($action, 'create') || str_contains($action, 'update') || str_contains($action, 'rotate')) {
+        if (str_contains($action, 'create') || str_contains($action, 'update') || str_contains($action, 'rotate') || str_contains($action, 'apply')) {
             return 'ok';
         }
         return 'muted';

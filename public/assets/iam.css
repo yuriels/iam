@@ -5870,3 +5870,342 @@ html[data-theme="dark"] .surface-mini-glass .surface-mini-pane b {
         padding: 0.85rem;
     }
 }
+
+/* ==========================================================================
+   版本更新
+   ========================================================================== */
+
+.updates-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.update-summary-grid .summary-cell strong {
+    font-size: 1.32rem;
+    overflow-wrap: anywhere;
+}
+
+.updates-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1rem;
+}
+
+.update-dropzone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 210px;
+    padding: 1.4rem;
+    overflow: hidden;
+    border: 1.5px dashed var(--line-strong);
+    border-radius: 18px;
+    background: var(--panel-soft);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.update-dropzone:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.update-dropzone.is-dragover {
+    border-color: var(--accent);
+    border-style: solid;
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent), var(--focus);
+    transform: translateY(-1px);
+}
+
+.update-dropzone.has-file {
+    border-style: solid;
+    border-color: var(--accent);
+}
+
+.update-dropzone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.update-dropzone input[type="file"]:disabled {
+    cursor: not-allowed;
+}
+
+.update-drop-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+    color: var(--accent-ink);
+    box-shadow: 0 10px 22px -16px rgba(var(--accent-rgb), 0.8);
+}
+
+.update-drop-icon .icon {
+    width: 1.45rem;
+    height: 1.45rem;
+}
+
+.update-dropzone strong {
+    max-width: 100%;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.update-drop-hint {
+    color: var(--ink-3);
+    font-size: 0.74rem;
+    line-height: 1.55;
+}
+
+.update-github-actions {
+    justify-content: flex-start;
+    margin: 0;
+}
+
+.update-result {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel-soft);
+}
+
+.update-result.is-available {
+    border-color: rgba(var(--accent-rgb), 0.42);
+    background: linear-gradient(135deg, var(--accent-soft), var(--panel-soft));
+}
+
+.update-result-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+}
+
+.update-result-dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    margin-top: 0.42rem;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 4px var(--ok-soft);
+}
+
+.update-result.is-available .update-result-dot {
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.update-result-head > div {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+}
+
+.update-result-head strong {
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+.update-result-head > div span {
+    color: var(--ink-3);
+    font-size: 0.73rem;
+    line-height: 1.55;
+}
+
+.update-status-badge {
+    flex: none;
+    padding: 0.18rem 0.52rem;
+    border-radius: 999px;
+    background: var(--ok-soft);
+    color: var(--ok);
+    font-size: 0.68rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.update-result.is-available .update-status-badge {
+    background: var(--accent);
+    color: #fff;
+}
+
+.update-release-box {
+    padding: 0.75rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+}
+
+.update-release-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.55rem;
+    font-size: 0.82rem;
+}
+
+.update-release-title > span {
+    color: var(--ink-3);
+    font-size: 0.72rem;
+}
+
+.update-release-title .text-link {
+    margin-left: auto;
+}
+
+.update-release-notes {
+    margin-top: 0.55rem;
+    padding-top: 0.55rem;
+    border-top: 1px dashed var(--line);
+    color: var(--ink-2);
+    font-size: 0.77rem;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.update-commit-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.55rem;
+    color: var(--ink-3);
+    font-size: 0.74rem;
+    line-height: 1.55;
+}
+
+.update-commit-sha {
+    padding: 0.1rem 0.4rem;
+    border-radius: 6px;
+    background: var(--panel-strong);
+    color: var(--ink-2);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+}
+
+.update-commit-message {
+    flex: 1;
+    min-width: 140px;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+}
+
+.update-checked-at {
+    color: var(--ink-3);
+    font-size: 0.7rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.update-checked-at a {
+    color: var(--accent-ink);
+}
+
+.update-sync-form {
+    margin: 0;
+}
+
+.update-backup-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.update-backup-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.update-backup-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.7rem 0;
+    border-top: 1px dashed var(--line);
+}
+
+.update-backup-item:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.update-backup-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: var(--panel-soft);
+    color: var(--ink-2);
+}
+
+.update-backup-icon .icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.update-backup-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+}
+
+.update-backup-copy strong {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.update-backup-copy span {
+    color: var(--ink-3);
+    font-size: 0.72rem;
+    line-height: 1.55;
+}
+
+@media (max-width: 1120px) {
+    .updates-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .update-backup-item {
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+
+    .update-backup-item .btn {
+        margin-left: 2.85rem;
+    }
+
+    .update-github-actions .btn {
+        flex: 1 1 auto;
+    }
+}
